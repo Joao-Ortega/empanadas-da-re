@@ -80,12 +80,12 @@ export default function Home() {
 
   const deliveryRegions = [
     { name: "Paranoá / Itapoã", price: "Grátis" },
-    { name: "Lago Norte / Taquari", price: "R$ 15,00" },
-    { name: "Lago Sul / Jardim Botânico", price: "R$ 20,00" },
-    { name: "Plano Piloto (Asa Norte/Sul)", price: "R$ 30,00" },
-    { name: "Sudoeste / Cruzeiro / Octogonal", price: "R$ 35,00" },
-    { name: "Guará / Águas Claras / Vicente Pires", price: "R$ 45,00" },
-    { name: "Taguatinga / Ceilândia / Samambaia", price: "R$ 55,00" },
+    { name: "Lago Norte / Taquari", price: "R$ 10,00" },
+    { name: "Lago Sul / Jardim Botânico", price: "R$ 15,00" },
+    { name: "Plano Piloto (Asa Norte/Sul)", price: "R$ 20,00" },
+    { name: "Sudoeste / Cruzeiro / Octogonal", price: "R$ 25,00" },
+    { name: "Guará / Águas Claras / Vicente Pires", price: "R$ 35,00" },
+    { name: "Taguatinga / Ceilândia / Samambaia", price: "R$ 45,00" },
     { name: "Outra Região", price: "A consultar no WhatsApp" }
   ];
 
