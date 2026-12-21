@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { CartProvider } from "@/components/CartProvider";
+import { CartDrawer } from "@/components/CartDrawer";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -41,7 +43,10 @@ export default function RootLayout({
       className={`${jakarta.variable} ${playfair.variable} scroll-smooth antialiased`}
     >
       <body className="min-h-screen bg-[#FAF6F0] text-[#1F1916] font-sans selection:bg-[#9E4735]/20 selection:text-[#1F1916]">
-        {children}
+        <CartProvider>
+          {children}
+          <CartDrawer />
+        </CartProvider>
       </body>
     </html>
   );
