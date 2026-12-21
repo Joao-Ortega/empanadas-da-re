@@ -83,7 +83,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[#2E2521] pt-6 text-xs text-[#9E9184] sm:flex-row">
           <p>© {year} Empanadas da Rê. Feitas com carinho em Brasília.</p>
-          <p>Pedidos online nativos em breve</p>
+          <p>Pix direto taxa zero · Atendimento pelo WhatsApp</p>
         </div>
       </div>
     </footer>
