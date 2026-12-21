@@ -17,14 +17,25 @@ import {
 
 const STORAGE_KEY = "empanadas_da_re_cart_v1";
 
+export interface RecentOrderEntry {
+  code: string;
+  accessToken: string;
+  total: number;
+  createdAt: string;
+}
+
+const MAX_RECENT_ORDERS = 5;
+
 interface PersistedCartState {
   entries: CartItemEntry[];
   regionId: string;
+  recentOrders: RecentOrderEntry[];
 }
 
 const EMPTY_STATE: PersistedCartState = {
   entries: [],
   regionId: "paranoa-itapoa",
+  recentOrders: [],
 };
 
 let cachedRaw: string | null | undefined = undefined;
@@ -50,7 +61,23 @@ function parsePersistedState(raw: string | null): PersistedCartState {
       typeof parsed.regionId === "string" && parsed.regionId.length > 0
         ? parsed.regionId
         : "paranoa-itapoa";
-    return { entries, regionId };
+    const recentOrders = Array.isArray(parsed.recentOrders)
+      ? parsed.recentOrders
+          .filter(
+            (order): order is RecentOrderEntry =>
+              typeof order === "object" &&
+              order !== null &&
+              typeof order.code === "string" &&
+              order.code.length > 0 &&
+              typeof order.accessToken === "string" &&
+              order.accessToken.length > 0 &&
+              typeof order.total === "number" &&
+              Number.isFinite(order.total) &&
+              typeof order.createdAt === "string"
+          )
+          .slice(0, MAX_RECENT_ORDERS)
+      : [];
+    return { entries, regionId, recentOrders };
   } catch {
     return EMPTY_STATE;
   }
@@ -124,6 +151,10 @@ interface CartContextValue {
   removeItem: (itemId: number) => void;
   clearCart: () => void;
   getItemQuantity: (itemId: number) => number;
+  recentOrders: RecentOrderEntry[];
+  latestOrder: RecentOrderEntry | null;
+  rememberOrder: (order: RecentOrderEntry) => void;
+  forgetOrder: (code: string) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -203,6 +234,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [persisted.entries]
   );
 
+  const rememberOrder = useCallback((order: RecentOrderEntry) => {
+    const current = getClientSnapshot();
+    const deduped = current.recentOrders.filter(
+      (existing) => existing.code !== order.code
+    );
+    const nextRecent = [order, ...deduped].slice(0, MAX_RECENT_ORDERS);
+    writePersistedState({ ...current, recentOrders: nextRecent });
+  }, []);
+
+  const forgetOrder = useCallback((code: string) => {
+    const current = getClientSnapshot();
+    const nextRecent = current.recentOrders.filter(
+      (existing) => existing.code !== code
+    );
+    writePersistedState({ ...current, recentOrders: nextRecent });
+  }, []);
+
+  const latestOrder = persisted.recentOrders[0] ?? null;
+
   const value = useMemo<CartContextValue>(
     () => ({
       entries: persisted.entries,
@@ -220,10 +270,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clearCart,
       getItemQuantity,
+      recentOrders: persisted.recentOrders,
+      latestOrder,
+      rememberOrder,
+      forgetOrder,
     }),
     [
       persisted.entries,
       persisted.regionId,
+      persisted.recentOrders,
       totals.items,
       totals.itemCount,
       totals.subtotal,
@@ -237,6 +292,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clearCart,
       getItemQuantity,
+      latestOrder,
+      rememberOrder,
+      forgetOrder,
     ]
   );
 

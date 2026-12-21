@@ -294,9 +294,8 @@ export function MenuShowcase() {
               Monte seu combo do jeito que preferir
             </h4>
             <p className="mt-1.5 text-sm leading-relaxed text-[#5E534A]">
-              Monte seu carrinho acima para enviar a comanda completa no
-              WhatsApp em segundos — e em breve também com pagamento via Pix
-              direto pelo site!
+              Monte seu carrinho acima e pague via Pix direto pelo site (sem
+              taxas) ou envie a comanda completa pelo WhatsApp em segundos.
             </p>
           </div>
 

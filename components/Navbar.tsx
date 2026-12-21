@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, ShoppingBag, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowRight, Menu, QrCode, ShoppingBag, X } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { useCart } from "./CartProvider";
@@ -19,8 +20,18 @@ const NAV_LINKS = [
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { itemCount, openDrawer } = useCart();
+  const pathname = usePathname();
+  const { itemCount, openDrawer, latestOrder } = useCart();
   const whatsappUrl = buildWhatsAppUrl();
+
+  const showLatestOrderBanner =
+    Boolean(latestOrder) &&
+    !pathname.startsWith("/pedido/") &&
+    !pathname.startsWith("/admin");
+
+  const latestOrderHref = latestOrder
+    ? `/pedido/${encodeURIComponent(latestOrder.code)}?t=${encodeURIComponent(latestOrder.accessToken)}`
+    : null;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -108,9 +119,40 @@ export function Navbar() {
         </div>
       </div>
 
+      {showLatestOrderBanner && latestOrder && latestOrderHref && (
+        <div className="border-t border-[#E8DFD3]/80 bg-[#1F1916] text-[#FAF6F0]">
+          <div className="mx-auto flex max-w-6xl items-center justify-center gap-2 px-4 py-2 text-xs sm:px-6 sm:text-sm">
+            <QrCode className="h-3.5 w-3.5 shrink-0 text-[#D99B4E]" />
+            <span className="truncate">
+              Último pedido <strong className="text-[#D99B4E]">#{latestOrder.code}</strong>
+            </span>
+            <Link
+              href={latestOrderHref}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FAF6F0]/12 px-2.5 py-0.5 font-semibold text-[#FAF6F0] transition-colors hover:bg-[#FAF6F0]/22"
+            >
+              <span>Acompanhar status</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </div>
+      )}
+
       {menuOpen && (
         <div className="border-t border-[#E8DFD3] bg-[#FAF6F0] lg:hidden">
           <nav className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 sm:px-6" aria-label="Menu mobile">
+            {latestOrder && latestOrderHref && (
+              <Link
+                href={latestOrderHref}
+                onClick={() => setMenuOpen(false)}
+                className="mb-1 flex items-center justify-between rounded-xl border border-[#C98A3A]/35 bg-[#C98A3A]/10 px-4 py-3 text-sm font-semibold text-[#1F1916]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <QrCode className="h-4 w-4 text-[#9E4735]" />
+                  Acompanhar #{latestOrder.code}
+                </span>
+                <ArrowRight className="h-4 w-4 text-[#9E4735]" />
+              </Link>
+            )}
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}

@@ -7,9 +7,11 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Loader2,
   MapPin,
   Minus,
   Plus,
+  QrCode,
   ShieldCheck,
   ShoppingBag,
   Trash2,
@@ -29,6 +31,8 @@ type FormErrors = Partial<
   Record<"name" | "phone" | "email" | "regionId" | "address", string>
 >;
 
+type PaymentMethod = "pix" | "whatsapp";
+
 function formatPhoneBR(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 11);
   if (digits.length === 0) return "";
@@ -39,8 +43,6 @@ function formatPhoneBR(value: string): string {
   }
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
-
-const PIX_ENABLED = process.env.NEXT_PUBLIC_PIX_ENABLED === "true";
 
 export function CheckoutClient() {
   const router = useRouter();
@@ -53,6 +55,7 @@ export function CheckoutClient() {
     updateQuantity,
     removeItem,
     clearCart,
+    rememberOrder,
   } = useCart();
 
   const [name, setName] = useState("");
@@ -61,7 +64,10 @@ export function CheckoutClient() {
   const [address, setAddress] = useState("");
   const [complement, setComplement] = useState("");
   const [notes, setNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedOrder, setSubmittedOrder] = useState<{
     message: string;
     whatsappUrl: string;
@@ -69,6 +75,10 @@ export function CheckoutClient() {
 
   const totals = calculateCartTotals(entries, selectedRegionId);
   const selectedRegion = totals.region;
+  const isCustomRegion = Boolean(selectedRegion?.isCustom);
+  const effectivePaymentMethod: PaymentMethod = isCustomRegion
+    ? "whatsapp"
+    : paymentMethod;
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
@@ -91,15 +101,7 @@ export function CheckoutClient() {
     return nextErrors;
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const validationErrors = validate();
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      return;
-    }
-
+  const buildCurrentWhatsAppOrder = () => {
     const customer: CheckoutCustomerData = {
       name,
       phone,
@@ -109,14 +111,88 @@ export function CheckoutClient() {
       complement,
       notes,
     };
-
     const message = buildWhatsAppOrderMessage(customer, totals);
-    const whatsappUrl = buildWhatsAppUrl(message);
+    return { message, whatsappUrl: buildWhatsAppUrl(message) };
+  };
 
-    setSubmittedOrder({ message, whatsappUrl });
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitError(null);
 
+    const validationErrors = validate();
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
+
+    if (effectivePaymentMethod === "whatsapp") {
+      const order = buildCurrentWhatsAppOrder();
+      setSubmittedOrder(order);
+
+      if (typeof window !== "undefined") {
+        window.open(order.whatsappUrl, "_blank", "noopener,noreferrer");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: entries,
+          customer: {
+            name: name.trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            regionId: selectedRegionId,
+            address: address.trim(),
+            complement: complement.trim(),
+            notes: notes.trim(),
+          },
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        code?: string;
+        accessToken?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.code || !data.accessToken) {
+        setSubmitError(
+          data.error ||
+            "Não foi possível gerar o Pix agora. Tente novamente ou finalize pelo WhatsApp."
+        );
+        return;
+      }
+
+      rememberOrder({
+        code: data.code,
+        accessToken: data.accessToken,
+        total: totals.total,
+        createdAt: new Date().toISOString(),
+      });
+      clearCart();
+      router.push(
+        `/pedido/${encodeURIComponent(data.code)}?t=${encodeURIComponent(data.accessToken)}`
+      );
+    } catch {
+      setSubmitError(
+        "Erro de conexão ao gerar o Pix. Verifique sua internet ou finalize pelo WhatsApp."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFallbackWhatsApp = () => {
+    const order = buildCurrentWhatsAppOrder();
+    setSubmittedOrder(order);
     if (typeof window !== "undefined") {
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      window.open(order.whatsappUrl, "_blank", "noopener,noreferrer");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
@@ -230,8 +306,8 @@ export function CheckoutClient() {
           Checkout das Empanadas da Rê
         </h1>
         <p className="mt-2 text-sm text-[#5E534A] sm:text-base">
-          Confira seus itens, preencha os dados de entrega e envie sua comanda
-          pronta pelo WhatsApp.
+          Escolha pagar com Pix direto pelo site ou enviar sua comanda pronta
+          pelo WhatsApp.
         </p>
       </div>
 
@@ -332,7 +408,7 @@ export function CheckoutClient() {
                   }`}
                 />
                 <p className="mt-1 text-[11px] text-[#8A7D72]">
-                  Usado para recibo e futuro pagamento via Pix online.
+                  Seus dados são protegidos com criptografia AES-256.
                 </p>
                 {errors.email && (
                   <p className="mt-1 flex items-center gap-1 text-xs font-medium text-[#9E4735]">
@@ -361,7 +437,11 @@ export function CheckoutClient() {
                   id="checkout-region"
                   value={selectedRegionId}
                   onChange={(event) => {
-                    setSelectedRegionId(event.target.value);
+                    const nextRegion = event.target.value;
+                    setSelectedRegionId(nextRegion);
+                    if (nextRegion === "outra-regiao") {
+                      setPaymentMethod("whatsapp");
+                    }
                     if (errors.regionId) {
                       setErrors((prev) => ({ ...prev, regionId: undefined }));
                     }
@@ -382,12 +462,13 @@ export function CheckoutClient() {
                   </p>
                 )}
 
-                {selectedRegion?.isCustom && (
+                {isCustomRegion && (
                   <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#C98A3A]/35 bg-[#C98A3A]/10 p-3.5 text-xs leading-relaxed text-[#6E4917]">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#9E6B21]" />
                     <span>
-                      Para esta região, o valor do frete será combinado
-                      diretamente com a Rê pelo WhatsApp.
+                      Para esta região, o frete é combinado antes do pagamento.
+                      Por isso selecionamos automaticamente o envio pelo
+                      WhatsApp.
                     </span>
                   </div>
                 )}
@@ -465,9 +546,72 @@ export function CheckoutClient() {
               3. Como prefere finalizar?
             </h2>
 
-            <div className="mt-5 space-y-3">
-              <div className="flex items-start gap-3.5 rounded-2xl border-2 border-[#1F8A4C] bg-[#1F8A4C]/5 p-4">
-                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1F8A4C] text-white">
+            <div className="mt-5 space-y-3" role="radiogroup" aria-label="Forma de finalização do pedido">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={effectivePaymentMethod === "pix"}
+                disabled={isCustomRegion}
+                onClick={() => {
+                  setPaymentMethod("pix");
+                  setSubmitError(null);
+                }}
+                className={`flex w-full items-start gap-3.5 rounded-2xl border-2 p-4 text-left transition-all ${
+                  isCustomRegion
+                    ? "cursor-not-allowed border-dashed border-[#D8CEC2] bg-[#FAF6F0]/70 opacity-65"
+                    : effectivePaymentMethod === "pix"
+                      ? "cursor-pointer border-[#9E4735] bg-[#9E4735]/5 shadow-xs"
+                      : "cursor-pointer border-[#E8DFD3] bg-white hover:border-[#C98A3A]/70"
+                }`}
+              >
+                <div
+                  className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    effectivePaymentMethod === "pix" && !isCustomRegion
+                      ? "bg-[#9E4735] text-white"
+                      : "bg-[#F3ECE1] text-[#5E534A]"
+                  }`}
+                >
+                  <QrCode className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-[#1F1916]">
+                      Pix Online (QR Code direto para a Rê)
+                    </p>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#4E6748]/14 px-2.5 py-0.5 text-[11px] font-bold text-[#3F563A]">
+                      <ShieldCheck className="h-3 w-3" />
+                      Taxa zero
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#5E534A]">
+                    {isCustomRegion
+                      ? "Disponível para regiões com frete fixo calculado automaticamente."
+                      : "Gera QR Code e Pix Copia e Cola com o valor exato na hora, e você acompanha o status direto pelo site."}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={effectivePaymentMethod === "whatsapp"}
+                onClick={() => {
+                  setPaymentMethod("whatsapp");
+                  setSubmitError(null);
+                }}
+                className={`flex w-full items-start gap-3.5 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+                  effectivePaymentMethod === "whatsapp"
+                    ? "border-[#1F8A4C] bg-[#1F8A4C]/5 shadow-xs"
+                    : "border-[#E8DFD3] bg-white hover:border-[#C98A3A]/70"
+                }`}
+              >
+                <div
+                  className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    effectivePaymentMethod === "whatsapp"
+                      ? "bg-[#1F8A4C] text-white"
+                      : "bg-[#F3ECE1] text-[#5E534A]"
+                  }`}
+                >
                   <WhatsAppIcon className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -475,44 +619,18 @@ export function CheckoutClient() {
                     <p className="text-sm font-bold text-[#1F1916]">
                       Finalizar pelo WhatsApp
                     </p>
-                    <span className="rounded-full bg-[#1F8A4C]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#18713D]">
-                      Selecionado
-                    </span>
+                    {effectivePaymentMethod === "whatsapp" && (
+                      <span className="rounded-full bg-[#1F8A4C]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#18713D]">
+                        Selecionado
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[#5E534A]">
-                    Sua comanda completa vai pronta para a Rê. Vocês combinam o
-                    pagamento (Pix ou outro) e o melhor horário de entrega na
-                    conversa.
+                    Sua comanda completa vai pronta para a conversa. Você
+                    combina o pagamento e o horário direto com a Rê.
                   </p>
                 </div>
-              </div>
-
-              <div
-                aria-disabled={!PIX_ENABLED}
-                className={`flex items-start gap-3.5 rounded-2xl border p-4 ${
-                  PIX_ENABLED
-                    ? "border-[#E8DFD3] bg-white"
-                    : "border-dashed border-[#D8CEC2] bg-[#FAF6F0]/70 opacity-80"
-                }`}
-              >
-                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8DFD3] text-[#5E534A]">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#1F1916]">
-                      Pix Online (Mercado Pago)
-                    </p>
-                    <span className="rounded-full bg-[#C98A3A]/18 px-2.5 py-0.5 text-[11px] font-bold text-[#8C5B19]">
-                      Em breve · Fase 2
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#5E534A]">
-                    QR Code Pix nativo com confirmação automática e
-                    acompanhamento direto pelo site.
-                  </p>
-                </div>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -524,7 +642,7 @@ export function CheckoutClient() {
                 Resumo do Pedido
               </h2>
               <span className="rounded-full bg-[#F3ECE1] px-3 py-1 text-xs font-bold tabular-nums text-[#9E4735]">
-                {itemCount} {itemCount === 1 ? "un." : "un."}
+                {itemCount} un.
               </span>
             </div>
 
@@ -616,9 +734,7 @@ export function CheckoutClient() {
               </div>
               <div className="flex items-baseline justify-between border-t border-[#F3ECE1] pt-3">
                 <dt className="font-display text-base font-bold text-[#1F1916]">
-                  {selectedRegion?.isCustom
-                    ? "Total parcial"
-                    : "Total estimado"}
+                  {isCustomRegion ? "Total parcial" : "Total estimado"}
                 </dt>
                 <dd className="font-display text-2xl font-bold tabular-nums text-[#9E4735]">
                   {formatBRL(totals.total)}
@@ -626,12 +742,48 @@ export function CheckoutClient() {
               </div>
             </dl>
 
+            {submitError && (
+              <div className="mt-4 rounded-2xl border border-[#9E4735]/30 bg-[#9E4735]/8 p-3.5 text-xs leading-relaxed text-[#823626]">
+                <p className="flex items-start gap-2 font-medium">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{submitError}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={handleFallbackWhatsApp}
+                  className="mt-2.5 inline-flex items-center gap-1.5 font-bold text-[#18713D] underline underline-offset-2 cursor-pointer"
+                >
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                  <span>Enviar este pedido pelo WhatsApp agora</span>
+                </button>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1F8A4C] px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(31,138,76,0.28)] transition-all hover:bg-[#18713D] hover:shadow-[0_10px_26px_rgba(31,138,76,0.34)] active:scale-[0.98] cursor-pointer sm:text-base"
+              disabled={isSubmitting}
+              className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-75 cursor-pointer sm:text-base ${
+                effectivePaymentMethod === "pix"
+                  ? "bg-[#9E4735] shadow-[0_8px_22px_rgba(158,71,53,0.28)] hover:bg-[#823626]"
+                  : "bg-[#1F8A4C] shadow-[0_8px_22px_rgba(31,138,76,0.28)] hover:bg-[#18713D]"
+              }`}
             >
-              <WhatsAppIcon className="h-5 w-5" />
-              <span>Enviar Pedido pelo WhatsApp</span>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <span>Gerando QR Code Pix...</span>
+                </>
+              ) : effectivePaymentMethod === "pix" ? (
+                <>
+                  <QrCode className="h-5 w-5" />
+                  <span>Gerar Pix — {formatBRL(totals.total)}</span>
+                </>
+              ) : (
+                <>
+                  <WhatsAppIcon className="h-5 w-5" />
+                  <span>Enviar Pedido pelo WhatsApp</span>
+                </>
+              )}
             </button>
 
             <p className="mt-3 text-center text-xs leading-relaxed text-[#5E534A]">
