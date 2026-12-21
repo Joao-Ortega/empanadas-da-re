@@ -1,14 +1,16 @@
+import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { buildWhatsAppUrl } from "@/data/empanadas";
 
 const FOOTER_LINKS = [
-  { href: "#historia", label: "Nossa História" },
-  { href: "#cardapio", label: "Cardápio" },
-  { href: "#galeria", label: "Galeria" },
-  { href: "#preparo", label: "Como Preparar" },
-  { href: "#entrega", label: "Entrega" },
+  { href: "/#historia", label: "Nossa História" },
+  { href: "/#cardapio", label: "Cardápio" },
+  { href: "/#galeria", label: "Galeria" },
+  { href: "/#preparo", label: "Como Preparar" },
+  { href: "/#entrega", label: "Entrega" },
+  { href: "/checkout", label: "Checkout" },
 ];
 
 export function Footer() {
@@ -19,7 +21,7 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-start">
           <div className="md:col-span-5">
-            <a href="#inicio" className="inline-flex items-center gap-3">
+            <Link href="/#inicio" className="inline-flex items-center gap-3">
               <BrandMark className="h-10 w-10" />
               <div className="flex flex-col leading-none">
                 <span className="font-display text-xl font-bold text-[#FAF6F0]">
@@ -29,7 +31,7 @@ export function Footer() {
                   Artesanais · Receita de Família
                 </span>
               </div>
-            </a>
+            </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#BFB3A6]">
               Autênticas empanadas argentinas feitas à mão, com massa leve e
               recheio generoso. Entregues congeladas para levar carinho e sabor à
@@ -48,12 +50,12 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5 text-sm">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.href}>
-                  <a
+                  <Link
                     href={link.href}
                     className="text-[#CFC4B7] transition-colors hover:text-[#FAF6F0]"
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

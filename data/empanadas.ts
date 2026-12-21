@@ -29,8 +29,48 @@ export interface DeliveryRegion {
   id: string;
   name: string;
   price: string;
+  feeNumeric: number | null;
   isFree?: boolean;
   isCustom?: boolean;
+}
+
+export interface CartItemEntry {
+  itemId: number;
+  quantity: number;
+}
+
+export interface ResolvedCartItem {
+  item: EmpanadaItem;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface OrderTotals {
+  items: ResolvedCartItem[];
+  itemCount: number;
+  subtotal: number;
+  deliveryFee: number | null;
+  total: number;
+  region: DeliveryRegion | null;
+}
+
+export interface CheckoutCustomerData {
+  name: string;
+  phone: string;
+  email: string;
+  regionId: string;
+  address: string;
+  complement: string;
+  notes: string;
+}
+
+const brlFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+export function formatBRL(value: number): string {
+  return brlFormatter.format(value);
 }
 
 export interface GalleryPhoto {
@@ -177,15 +217,110 @@ export const MENU_ITEMS: EmpanadaItem[] = [
 ];
 
 export const DELIVERY_REGIONS: DeliveryRegion[] = [
-  { id: "paranoa-itapoa", name: "Paranoá / Itapoã", price: "Grátis", isFree: true },
-  { id: "lago-norte-taquari", name: "Lago Norte / Taquari", price: "R$ 10,00" },
-  { id: "lago-sul-jb", name: "Lago Sul / Jardim Botânico", price: "R$ 15,00" },
-  { id: "plano-piloto", name: "Plano Piloto (Asa Norte/Sul)", price: "R$ 20,00" },
-  { id: "sudoeste-cruzeiro", name: "Sudoeste / Cruzeiro / Octogonal", price: "R$ 25,00" },
-  { id: "guara-aguas-claras", name: "Guará / Águas Claras / Vicente Pires", price: "R$ 35,00" },
-  { id: "taguatinga-ceilandia", name: "Taguatinga / Ceilândia / Samambaia", price: "R$ 45,00" },
-  { id: "outra-regiao", name: "Outra Região", price: "A consultar no WhatsApp", isCustom: true },
+  { id: "paranoa-itapoa", name: "Paranoá / Itapoã", price: "Grátis", feeNumeric: 0, isFree: true },
+  { id: "lago-norte-taquari", name: "Lago Norte / Taquari", price: "R$ 10,00", feeNumeric: 10 },
+  { id: "lago-sul-jb", name: "Lago Sul / Jardim Botânico", price: "R$ 15,00", feeNumeric: 15 },
+  { id: "plano-piloto", name: "Plano Piloto (Asa Norte/Sul)", price: "R$ 20,00", feeNumeric: 20 },
+  { id: "sudoeste-cruzeiro", name: "Sudoeste / Cruzeiro / Octogonal", price: "R$ 25,00", feeNumeric: 25 },
+  { id: "guara-aguas-claras", name: "Guará / Águas Claras / Vicente Pires", price: "R$ 35,00", feeNumeric: 35 },
+  { id: "taguatinga-ceilandia", name: "Taguatinga / Ceilândia / Samambaia", price: "R$ 45,00", feeNumeric: 45 },
+  { id: "outra-regiao", name: "Outra Região", price: "A consultar no WhatsApp", feeNumeric: null, isCustom: true },
 ];
+
+export function calculateCartTotals(
+  entries: CartItemEntry[],
+  regionId?: string
+): OrderTotals {
+  const items: ResolvedCartItem[] = [];
+  let itemCount = 0;
+  let subtotal = 0;
+
+  for (const entry of entries) {
+    if (!Number.isFinite(entry.quantity) || entry.quantity <= 0) continue;
+    const item = MENU_ITEMS.find((candidate) => candidate.id === entry.itemId);
+    if (!item) continue;
+
+    const quantity = Math.floor(entry.quantity);
+    const lineTotal = item.price * quantity;
+    items.push({ item, quantity, lineTotal });
+    itemCount += quantity;
+    subtotal += lineTotal;
+  }
+
+  const region = regionId
+    ? DELIVERY_REGIONS.find((candidate) => candidate.id === regionId) ?? null
+    : null;
+  const deliveryFee = region ? region.feeNumeric : null;
+  const total = subtotal + (deliveryFee ?? 0);
+
+  return {
+    items,
+    itemCount,
+    subtotal,
+    deliveryFee,
+    total,
+    region,
+  };
+}
+
+export function buildWhatsAppOrderMessage(
+  customer: CheckoutCustomerData,
+  totals: OrderTotals
+): string {
+  const lines: string[] = [
+    "Olá Rê! Fiz um pedido pelo site *Empanadas da Rê* (congeladas):",
+    "",
+    "*Itens do pedido:*",
+  ];
+
+  for (const { item, quantity, lineTotal } of totals.items) {
+    lines.push(`• ${quantity}x ${item.name} — ${formatBRL(lineTotal)}`);
+  }
+
+  lines.push("");
+  lines.push(`*Subtotal:* ${formatBRL(totals.subtotal)}`);
+
+  if (totals.region) {
+    if (totals.region.isFree) {
+      lines.push(`*Frete (${totals.region.name}):* Grátis`);
+    } else if (totals.deliveryFee !== null) {
+      lines.push(`*Frete (${totals.region.name}):* ${formatBRL(totals.deliveryFee)}`);
+    } else {
+      lines.push(`*Frete (${totals.region.name}):* A consultar`);
+    }
+  } else {
+    lines.push("*Frete:* A consultar");
+  }
+
+  lines.push(
+    totals.region?.isCustom
+      ? `*Total parcial (sem frete):* ${formatBRL(totals.subtotal)}`
+      : `*Total estimado:* ${formatBRL(totals.total)}`
+  );
+
+  lines.push("");
+  lines.push("*Dados para entrega:*");
+  lines.push(`Nome: ${customer.name.trim()}`);
+  lines.push(`WhatsApp: ${customer.phone.trim()}`);
+  if (customer.email.trim()) {
+    lines.push(`E-mail: ${customer.email.trim()}`);
+  }
+  if (totals.region) {
+    lines.push(`Região: ${totals.region.name}`);
+  }
+  lines.push(`Endereço: ${customer.address.trim()}`);
+  if (customer.complement.trim()) {
+    lines.push(`Complemento: ${customer.complement.trim()}`);
+  }
+  if (customer.notes.trim()) {
+    lines.push(`Observações: ${customer.notes.trim()}`);
+  }
+
+  lines.push("");
+  lines.push("Podemos confirmar a disponibilidade e o pagamento?");
+
+  return lines.join("\n");
+}
 
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
   {

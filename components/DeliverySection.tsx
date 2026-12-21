@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { Check, MapPin, Truck } from "lucide-react";
-import { DELIVERY_REGIONS, buildWhatsAppUrl } from "@/data/empanadas";
+import Link from "next/link";
+import { ArrowRight, Check, MapPin, Truck } from "lucide-react";
+import { DELIVERY_REGIONS, buildWhatsAppUrl, formatBRL } from "@/data/empanadas";
+import { useCart } from "./CartProvider";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function DeliverySection() {
-  const [selectedId, setSelectedId] = useState<string>(DELIVERY_REGIONS[0].id);
+  const { selectedRegionId, setSelectedRegionId, itemCount, subtotal } =
+    useCart();
 
   const selectedRegion =
-    DELIVERY_REGIONS.find((region) => region.id === selectedId) ??
+    DELIVERY_REGIONS.find((region) => region.id === selectedRegionId) ??
     DELIVERY_REGIONS[0];
 
   const orderMessage = selectedRegion.isCustom
@@ -30,8 +32,8 @@ export function DeliverySection() {
             Calcule sua Entrega no DF
           </h2>
           <p className="mt-3 text-base leading-relaxed text-[#5E534A]">
-            Selecione sua região para conferir a estimativa de frete e já enviar
-            seu pedido organizado pelo WhatsApp.
+            Selecione sua região para conferir a estimativa de frete — ela já
+            fica salva automaticamente no seu checkout.
           </p>
         </div>
 
@@ -42,14 +44,14 @@ export function DeliverySection() {
             aria-label="Selecione sua região para estimativa de entrega"
           >
             {DELIVERY_REGIONS.map((region) => {
-              const isSelected = region.id === selectedId;
+              const isSelected = region.id === selectedRegion.id;
               return (
                 <button
                   key={region.id}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  onClick={() => setSelectedId(region.id)}
+                  onClick={() => setSelectedRegionId(region.id)}
                   className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                     isSelected
                       ? "border-[#9E4735] bg-white shadow-[0_8px_24px_rgba(158,71,53,0.12)] ring-1 ring-[#9E4735]"
@@ -118,11 +120,25 @@ export function DeliverySection() {
               </p>
             </div>
 
+            {itemCount > 0 && (
+              <Link
+                href="/checkout"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.26)] transition-all hover:bg-[#823626] active:scale-[0.98]"
+              >
+                <span>
+                  Finalizar carrinho ({formatBRL(subtotal)})
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
+
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1F8A4C] px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(31,138,76,0.28)] transition-all hover:bg-[#18713D] hover:shadow-[0_10px_26px_rgba(31,138,76,0.34)] active:scale-[0.98] sm:text-base"
+              className={`${
+                itemCount > 0 ? "mt-3" : "mt-6"
+              } inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1F8A4C] px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(31,138,76,0.28)] transition-all hover:bg-[#18713D] hover:shadow-[0_10px_26px_rgba(31,138,76,0.34)] active:scale-[0.98] sm:text-base`}
             >
               <WhatsAppIcon className="h-5 w-5" />
               <span>Encomendar pelo WhatsApp</span>
