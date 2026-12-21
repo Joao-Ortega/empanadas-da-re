@@ -1,7 +1,23 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+
+  --color-cream: #faf6f0;
+  --color-linen: #f3ece1;
+  --color-sand: #e8dfd3;
+  --color-espresso: #1f1916;
+  --color-cocoa: #2b221e;
+  --color-terracotta: #9e4735;
+  --color-terracotta-dark: #823626;
+  --color-gold: #c98a3a;
+  --color-olive: #4e6748;
+  --color-whatsapp: #1f8a4c;
+  --color-whatsapp-dark: #18713d;
+  --color-muted: #5e534a;
 }
 
+section[id] {
+  scroll-margin-top: 5rem;
+}
