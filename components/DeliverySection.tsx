@@ -7,8 +7,14 @@ import { useCart } from "./CartProvider";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function DeliverySection() {
-  const { selectedRegionId, setSelectedRegionId, itemCount, subtotal } =
-    useCart();
+  const {
+    selectedRegionId,
+    setSelectedRegionId,
+    itemCount,
+    subtotal,
+    meetsMinimumOrder,
+    missingUnitsForMinimum,
+  } = useCart();
 
   const selectedRegion =
     DELIVERY_REGIONS.find((region) => region.id === selectedRegionId) ??
@@ -32,8 +38,8 @@ export function DeliverySection() {
             Calcule sua Entrega no DF
           </h2>
           <p className="mt-3 text-base leading-relaxed text-[#5E534A]">
-            Selecione sua região para conferir a estimativa de frete — ela já
-            fica salva automaticamente no seu checkout.
+            Produção sob encomenda — após o pedido, combinamos o melhor dia e
+            horário de entrega pelo WhatsApp.
           </p>
         </div>
 
@@ -120,17 +126,26 @@ export function DeliverySection() {
               </p>
             </div>
 
-            {itemCount > 0 && (
-              <Link
-                href="/checkout"
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.26)] transition-all hover:bg-[#823626] active:scale-[0.98]"
-              >
-                <span>
-                  Finalizar carrinho ({formatBRL(subtotal)})
-                </span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            )}
+            {itemCount > 0 &&
+              (meetsMinimumOrder ? (
+                <Link
+                  href="/checkout"
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.26)] transition-all hover:bg-[#823626] active:scale-[0.98]"
+                >
+                  <span>Finalizar carrinho ({formatBRL(subtotal)})</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <Link
+                  href="/#cardapio"
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C98A3A]/50 bg-[#C98A3A]/12 px-6 py-3.5 text-center text-xs font-semibold text-[#7A4E14] transition-colors hover:bg-[#C98A3A]/20 sm:text-sm"
+                >
+                  <span>
+                    Faltam {missingUnitsForMinimum} un. para o mínimo — ver
+                    cardápio
+                  </span>
+                </Link>
+              ))}
 
             <a
               href={whatsappUrl}

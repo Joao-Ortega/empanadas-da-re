@@ -13,6 +13,9 @@ import Logo12 from "@/public/images/lOGO12.jpeg";
 
 export type EmpanadaCategory = "salgada" | "doce";
 
+export const MIN_QUANTITY_PER_FLAVOR = 3;
+export const MIN_ORDER_TOTAL_UNITS = 6;
+
 export interface EmpanadaItem {
   id: number;
   name: string;
@@ -317,7 +320,7 @@ export function buildWhatsAppOrderMessage(
   }
 
   lines.push("");
-  lines.push("Podemos confirmar a disponibilidade e o pagamento?");
+  lines.push("Podemos combinar o dia da entrega e o pagamento?");
 
   return lines.join("\n");
 }

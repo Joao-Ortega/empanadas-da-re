@@ -29,21 +29,21 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
     label: "Aguardando Pix",
     shortLabel: "Aguardando Pix",
     customerDescription:
-      "Escaneie o QR Code ou copie o código Pix abaixo para concluir o pagamento diretamente para a Rê.",
+      "Escaneie o QR Code ou copie o código Pix abaixo para concluir. Nossa produção é sob encomenda: após a confirmação, a Rê combina o dia e horário da entrega pelo WhatsApp.",
     badgeClass: "bg-[#C98A3A]/16 text-[#8C5B19] border-[#C98A3A]/30",
   },
   pix_notified: {
     label: "Pix em conferência",
     shortLabel: "Conferência",
     customerDescription:
-      "Recebemos seu aviso! Assim que a Rê confirmar o Pix no app do banco, seu pedido muda para confirmado automaticamente aqui.",
+      "Recebemos seu aviso! Assim que a Rê confirmar o Pix no app do banco, o status atualiza aqui e ela entra em contato pelo WhatsApp para combinar o dia e horário da entrega.",
     badgeClass: "bg-[#D97706]/14 text-[#92400E] border-[#D97706]/30",
   },
   paid: {
     label: "Pagamento confirmado",
     shortLabel: "Confirmado",
     customerDescription:
-      "Pix confirmado! Obrigado pela preferência. Em breve suas empanadas entram em preparação.",
+      "Pix confirmado! Como nossas empanadas são feitas sob encomenda, a Rê entrará em contato pelo WhatsApp para combinar o melhor dia e horário da entrega.",
     badgeClass: "bg-[#1F8A4C]/14 text-[#18713D] border-[#1F8A4C]/30",
   },
   preparing: {

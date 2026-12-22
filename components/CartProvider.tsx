@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import {
+  MIN_ORDER_TOTAL_UNITS,
+  MIN_QUANTITY_PER_FLAVOR,
   calculateCartTotals,
   type CartItemEntry,
   type ResolvedCartItem,
@@ -47,15 +49,20 @@ function parsePersistedState(raw: string | null): PersistedCartState {
   try {
     const parsed = JSON.parse(raw) as Partial<PersistedCartState>;
     const entries = Array.isArray(parsed.entries)
-      ? parsed.entries.filter(
-          (entry): entry is CartItemEntry =>
-            typeof entry === "object" &&
-            entry !== null &&
-            typeof entry.itemId === "number" &&
-            typeof entry.quantity === "number" &&
-            Number.isFinite(entry.quantity) &&
-            entry.quantity > 0
-        )
+      ? parsed.entries
+          .filter(
+            (entry): entry is CartItemEntry =>
+              typeof entry === "object" &&
+              entry !== null &&
+              typeof entry.itemId === "number" &&
+              typeof entry.quantity === "number" &&
+              Number.isFinite(entry.quantity) &&
+              entry.quantity > 0
+          )
+          .map((entry) => ({
+            itemId: entry.itemId,
+            quantity: Math.max(MIN_QUANTITY_PER_FLAVOR, Math.floor(entry.quantity)),
+          }))
       : [];
     const regionId =
       typeof parsed.regionId === "string" && parsed.regionId.length > 0
@@ -140,6 +147,8 @@ interface CartContextValue {
   items: ResolvedCartItem[];
   itemCount: number;
   subtotal: number;
+  meetsMinimumOrder: boolean;
+  missingUnitsForMinimum: number;
   selectedRegionId: string;
   setSelectedRegionId: (regionId: string) => void;
   isDrawerOpen: boolean;
@@ -186,16 +195,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addItem = useCallback((itemId: number, delta = 1) => {
-    if (delta <= 0) return;
+    const step = Math.floor(delta);
+    if (step <= 0) return;
     const current = getClientSnapshot();
     const existing = current.entries.find((entry) => entry.itemId === itemId);
     const entries = existing
       ? current.entries.map((entry) =>
           entry.itemId === itemId
-            ? { ...entry, quantity: entry.quantity + delta }
+            ? {
+                ...entry,
+                quantity: Math.max(MIN_QUANTITY_PER_FLAVOR, entry.quantity + step),
+              }
             : entry
         )
-      : [...current.entries, { itemId, quantity: delta }];
+      : [
+          ...current.entries,
+          { itemId, quantity: Math.max(MIN_QUANTITY_PER_FLAVOR, step) },
+        ];
     writePersistedState({ ...current, entries });
   }, []);
 
@@ -203,7 +219,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const current = getClientSnapshot();
     const normalized = Math.floor(quantity);
     const entries =
-      normalized <= 0
+      normalized < MIN_QUANTITY_PER_FLAVOR
         ? current.entries.filter((entry) => entry.itemId !== itemId)
         : current.entries.some((entry) => entry.itemId === itemId)
           ? current.entries.map((entry) =>
@@ -252,6 +268,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const latestOrder = persisted.recentOrders[0] ?? null;
+  const meetsMinimumOrder = totals.itemCount >= MIN_ORDER_TOTAL_UNITS;
+  const missingUnitsForMinimum = Math.max(
+    0,
+    MIN_ORDER_TOTAL_UNITS - totals.itemCount
+  );
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -259,6 +280,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items: totals.items,
       itemCount: totals.itemCount,
       subtotal: totals.subtotal,
+      meetsMinimumOrder,
+      missingUnitsForMinimum,
       selectedRegionId: persisted.regionId,
       setSelectedRegionId,
       isDrawerOpen,
@@ -282,6 +305,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totals.items,
       totals.itemCount,
       totals.subtotal,
+      meetsMinimumOrder,
+      missingUnitsForMinimum,
       setSelectedRegionId,
       isDrawerOpen,
       openDrawer,

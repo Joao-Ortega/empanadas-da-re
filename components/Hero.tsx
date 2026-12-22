@@ -24,7 +24,7 @@ export function Hero() {
         <div className="lg:col-span-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#E8DFD3] bg-white/85 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#9E4735] shadow-xs">
             <Sparkles className="h-3.5 w-3.5 text-[#C98A3A]" />
-            <span>Receita de Família · Artesanal em Brasília</span>
+            <span>Receita de Família · Sob Encomenda em Brasília</span>
           </div>
 
           <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#1F1916] sm:text-5xl lg:text-[3.75rem]">
@@ -38,10 +38,10 @@ export function Hero() {
             Massa leve, recheio generoso e aquele tempero de casa que atravessa
             gerações.{" "}
             <strong className="font-semibold text-[#1F1916]">
-              Entregamos congeladas
+              Feitas sob encomenda (não trabalhamos com pronta entrega)
             </strong>{" "}
-            para você assar facilmente no seu forno e saborear quentinha sempre
-            que der vontade.
+            e entregues congeladas, em dia e horário combinados com você para
+            assar quentinha no seu forno.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -68,8 +68,8 @@ export function Hero() {
             <div className="flex items-start gap-2.5">
               <Utensils className="mt-0.5 h-4 w-4 shrink-0 text-[#9E4735]" />
               <div>
-                <p className="text-sm font-semibold text-[#1F1916]">100% à mão</p>
-                <p className="text-xs text-[#5E534A]">Massa e fechamento artesanal</p>
+                <p className="text-sm font-semibold text-[#1F1916]">Sob encomenda</p>
+                <p className="text-xs text-[#5E534A]">Feitas fresquinhas para você</p>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
