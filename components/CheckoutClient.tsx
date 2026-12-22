@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  CalendarClock,
   CheckCircle2,
   Loader2,
   MapPin,
@@ -18,6 +19,8 @@ import {
 } from "lucide-react";
 import {
   DELIVERY_REGIONS,
+  MIN_ORDER_TOTAL_UNITS,
+  MIN_QUANTITY_PER_FLAVOR,
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
   calculateCartTotals,
@@ -27,9 +30,16 @@ import {
 import { useCart } from "./CartProvider";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
-type FormErrors = Partial<
-  Record<"name" | "phone" | "email" | "regionId" | "address", string>
->;
+type ErrorField = "name" | "phone" | "email" | "regionId" | "address";
+type FormErrors = Partial<Record<ErrorField, string>>;
+
+const FIELD_ORDER: { key: ErrorField; elementId: string }[] = [
+  { key: "name", elementId: "checkout-name" },
+  { key: "phone", elementId: "checkout-phone" },
+  { key: "email", elementId: "checkout-email" },
+  { key: "regionId", elementId: "checkout-region" },
+  { key: "address", elementId: "checkout-address" },
+];
 
 type PaymentMethod = "pix" | "whatsapp";
 
@@ -50,6 +60,8 @@ export function CheckoutClient() {
     entries,
     items,
     itemCount,
+    meetsMinimumOrder,
+    missingUnitsForMinimum,
     selectedRegionId,
     setSelectedRegionId,
     updateQuantity,
@@ -119,9 +131,28 @@ export function CheckoutClient() {
     event.preventDefault();
     setSubmitError(null);
 
+    if (!meetsMinimumOrder) {
+      setSubmitError(
+        `O pedido mínimo é de ${MIN_ORDER_TOTAL_UNITS} empanadas no total (mínimo de ${MIN_QUANTITY_PER_FLAVOR} por sabor).`
+      );
+      return;
+    }
+
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
+      const firstInvalid = FIELD_ORDER.find(
+        (field) => Boolean(validationErrors[field.key])
+      );
+      if (firstInvalid && typeof document !== "undefined") {
+        const element = document.getElementById(firstInvalid.elementId);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (typeof element.focus === "function") {
+            element.focus({ preventScroll: true });
+          }
+        }
+      }
       return;
     }
 
@@ -309,6 +340,22 @@ export function CheckoutClient() {
           Escolha pagar com Pix direto pelo site ou enviar sua comanda pronta
           pelo WhatsApp.
         </p>
+
+        <div className="mt-5 flex max-w-3xl items-start gap-3 rounded-2xl border border-[#C98A3A]/40 bg-[#F3ECE1]/90 px-5 py-4 text-left">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C98A3A]/18 text-[#8C5B19]">
+            <CalendarClock className="h-4 w-4" />
+          </div>
+          <p className="text-sm leading-relaxed text-[#4A4038]">
+            <strong className="font-semibold text-[#1F1916]">
+              Produção sob encomenda (não é pronta entrega):
+            </strong>{" "}
+            suas empanadas são feitas fresquinhas para o seu pedido. O{" "}
+            <strong className="font-semibold text-[#1F1916]">
+              dia e horário da entrega serão combinados com a Rê pelo WhatsApp
+            </strong>{" "}
+            após a confirmação.
+          </p>
+        </div>
       </div>
 
       <form
@@ -340,7 +387,7 @@ export function CheckoutClient() {
                     if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
                   }}
                   placeholder="Ex.: Maria Oliveira"
-                  className={`w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
+                  className={`scroll-mt-32 w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
                     errors.name
                       ? "border-[#9E4735] focus:ring-[#9E4735]/30"
                       : "border-[#E8DFD3] focus:border-[#9E4735] focus:ring-[#9E4735]/20"
@@ -371,7 +418,7 @@ export function CheckoutClient() {
                     if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
                   }}
                   placeholder="(61) 99999-9999"
-                  className={`w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
+                  className={`scroll-mt-32 w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
                     errors.phone
                       ? "border-[#9E4735] focus:ring-[#9E4735]/30"
                       : "border-[#E8DFD3] focus:border-[#9E4735] focus:ring-[#9E4735]/20"
@@ -401,7 +448,7 @@ export function CheckoutClient() {
                     if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
                   }}
                   placeholder="voce@email.com"
-                  className={`w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
+                  className={`scroll-mt-32 w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
                     errors.email
                       ? "border-[#9E4735] focus:ring-[#9E4735]/30"
                       : "border-[#E8DFD3] focus:border-[#9E4735] focus:ring-[#9E4735]/20"
@@ -446,7 +493,7 @@ export function CheckoutClient() {
                       setErrors((prev) => ({ ...prev, regionId: undefined }));
                     }
                   }}
-                  className="w-full rounded-xl border border-[#E8DFD3] bg-[#FAF6F0] px-4 py-3 text-sm font-medium text-[#1F1916] focus:border-[#9E4735] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#9E4735]/20"
+                  className="scroll-mt-32 w-full rounded-xl border border-[#E8DFD3] bg-[#FAF6F0] px-4 py-3 text-sm font-medium text-[#1F1916] focus:border-[#9E4735] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#9E4735]/20"
                 >
                   {DELIVERY_REGIONS.map((region) => (
                     <option key={region.id} value={region.id}>
@@ -491,7 +538,7 @@ export function CheckoutClient() {
                     if (errors.address) setErrors((prev) => ({ ...prev, address: undefined }));
                   }}
                   placeholder="Quadra, conjunto/rua, casa ou bloco, bairro"
-                  className={`w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
+                  className={`scroll-mt-32 w-full rounded-xl border bg-[#FAF6F0] px-4 py-3 text-sm text-[#1F1916] placeholder:text-[#9E9184] focus:bg-white focus:outline-none focus:ring-2 ${
                     errors.address
                       ? "border-[#9E4735] focus:ring-[#9E4735]/30"
                       : "border-[#E8DFD3] focus:border-[#9E4735] focus:ring-[#9E4735]/20"
@@ -676,10 +723,23 @@ export function CheckoutClient() {
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, quantity - 1)}
-                        aria-label={`Diminuir quantidade de ${item.name}`}
+                        title={
+                          quantity <= MIN_QUANTITY_PER_FLAVOR
+                            ? "Remover sabor"
+                            : "Diminuir quantidade"
+                        }
+                        aria-label={
+                          quantity <= MIN_QUANTITY_PER_FLAVOR
+                            ? `Remover ${item.name} do carrinho`
+                            : `Diminuir quantidade de ${item.name}`
+                        }
                         className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#1F1916] transition-colors hover:bg-[#F3ECE1] cursor-pointer"
                       >
-                        <Minus className="h-3 w-3" />
+                        {quantity <= MIN_QUANTITY_PER_FLAVOR ? (
+                          <Trash2 className="h-3 w-3 text-[#9E4735]" />
+                        ) : (
+                          <Minus className="h-3 w-3" />
+                        )}
                       </button>
                       <span className="min-w-6 text-center text-xs font-bold tabular-nums text-[#1F1916]">
                         {quantity}
@@ -742,6 +802,40 @@ export function CheckoutClient() {
               </div>
             </dl>
 
+            {!meetsMinimumOrder && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-2xl border border-[#C98A3A]/40 bg-[#C98A3A]/12 p-3.5 text-xs font-medium leading-relaxed text-[#7A4E14]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Faltam <strong>{missingUnitsForMinimum}</strong>{" "}
+                  {missingUnitsForMinimum === 1 ? "unidade" : "unidades"} para
+                  atingir o mínimo de {MIN_ORDER_TOTAL_UNITS} empanadas. Aumente
+                  a quantidade acima ou{" "}
+                  <Link
+                    href="/#cardapio"
+                    className="font-bold underline underline-offset-2"
+                  >
+                    volte ao cardápio
+                  </Link>{" "}
+                  para adicionar outro sabor.
+                </span>
+              </div>
+            )}
+
+            {Object.values(errors).some(Boolean) && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-2xl border border-[#9E4735]/30 bg-[#9E4735]/8 p-3 text-xs font-medium leading-relaxed text-[#823626]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Verifique os campos destacados acima antes de continuar.
+                </span>
+              </div>
+            )}
+
             {submitError && (
               <div className="mt-4 rounded-2xl border border-[#9E4735]/30 bg-[#9E4735]/8 p-3.5 text-xs leading-relaxed text-[#823626]">
                 <p className="flex items-start gap-2 font-medium">
@@ -761,8 +855,8 @@ export function CheckoutClient() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
-              className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-75 cursor-pointer sm:text-base ${
+              disabled={isSubmitting || !meetsMinimumOrder}
+              className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer sm:text-base ${
                 effectivePaymentMethod === "pix"
                   ? "bg-[#9E4735] shadow-[0_8px_22px_rgba(158,71,53,0.28)] hover:bg-[#823626]"
                   : "bg-[#1F8A4C] shadow-[0_8px_22px_rgba(31,138,76,0.28)] hover:bg-[#18713D]"
@@ -787,8 +881,9 @@ export function CheckoutClient() {
             </button>
 
             <p className="mt-3 text-center text-xs leading-relaxed text-[#5E534A]">
-              Empanadas artesanais entregues congeladas e embaladas
-              individualmente.
+              Sob encomenda · Mín. {MIN_ORDER_TOTAL_UNITS} un. no total (
+              {MIN_QUANTITY_PER_FLAVOR} por sabor) · Entrega combinada após o
+              pedido.
             </p>
           </div>
         </aside>

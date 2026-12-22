@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { calculateCartTotals } from "@/data/empanadas";
+import {
+  MIN_ORDER_TOTAL_UNITS,
+  MIN_QUANTITY_PER_FLAVOR,
+  calculateCartTotals,
+} from "@/data/empanadas";
 import {
   encryptText,
   generateAccessToken,
@@ -15,7 +19,14 @@ const createOrderSchema = z.object({
     .array(
       z.object({
         itemId: z.number().int().positive(),
-        quantity: z.number().int().min(1).max(100),
+        quantity: z
+          .number()
+          .int()
+          .min(
+            MIN_QUANTITY_PER_FLAVOR,
+            `O pedido mínimo é de ${MIN_QUANTITY_PER_FLAVOR} unidades por sabor.`
+          )
+          .max(100),
       })
     )
     .min(1, "Adicione ao menos uma empanada ao pedido.")
@@ -96,6 +107,15 @@ export async function POST(request: Request) {
   if (totals.items.length === 0 || totals.subtotal <= 0) {
     return NextResponse.json(
       { error: "Seu carrinho está vazio ou contém itens inválidos." },
+      { status: 400 }
+    );
+  }
+
+  if (totals.itemCount < MIN_ORDER_TOTAL_UNITS) {
+    return NextResponse.json(
+      {
+        error: `O pedido mínimo é de ${MIN_ORDER_TOTAL_UNITS} empanadas no total (mínimo de ${MIN_QUANTITY_PER_FLAVOR} unidades por sabor).`,
+      },
       { status: 400 }
     );
   }

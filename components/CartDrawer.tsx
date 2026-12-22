@@ -3,7 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, QrCode, ShoppingBag, Trash2, X } from "lucide-react";
-import { formatBRL } from "@/data/empanadas";
+import {
+  MIN_ORDER_TOTAL_UNITS,
+  MIN_QUANTITY_PER_FLAVOR,
+  formatBRL,
+} from "@/data/empanadas";
 import { useCart } from "./CartProvider";
 
 export function CartDrawer() {
@@ -11,6 +15,8 @@ export function CartDrawer() {
     items,
     itemCount,
     subtotal,
+    meetsMinimumOrder,
+    missingUnitsForMinimum,
     isDrawerOpen,
     closeDrawer,
     updateQuantity,
@@ -137,10 +143,23 @@ export function CartDrawer() {
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, quantity - 1)}
-                        aria-label={`Diminuir quantidade de ${item.name}`}
+                        title={
+                          quantity <= MIN_QUANTITY_PER_FLAVOR
+                            ? "Remover sabor"
+                            : "Diminuir quantidade"
+                        }
+                        aria-label={
+                          quantity <= MIN_QUANTITY_PER_FLAVOR
+                            ? `Remover ${item.name} do carrinho`
+                            : `Diminuir quantidade de ${item.name}`
+                        }
                         className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#1F1916] shadow-xs transition-colors hover:bg-[#F3ECE1] cursor-pointer"
                       >
-                        <Minus className="h-3.5 w-3.5" />
+                        {quantity <= MIN_QUANTITY_PER_FLAVOR ? (
+                          <Trash2 className="h-3.5 w-3.5 text-[#9E4735]" />
+                        ) : (
+                          <Minus className="h-3.5 w-3.5" />
+                        )}
                       </button>
                       <span className="min-w-7 text-center text-sm font-bold tabular-nums text-[#1F1916]">
                         {quantity}
@@ -215,15 +234,39 @@ export function CartDrawer() {
             <p className="mt-1 text-xs text-[#5E534A]">
               Frete calculado no checkout (grátis no Paranoá e Itapoã).
             </p>
+            <p className="mt-1 text-[11px] font-medium text-[#8C5B19]">
+              Sob encomenda (não é pronta entrega) · Mín.{" "}
+              {MIN_ORDER_TOTAL_UNITS} un. no total ({MIN_QUANTITY_PER_FLAVOR}{" "}
+              por sabor).
+            </p>
 
-            <Link
-              href="/checkout"
-              onClick={closeDrawer}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.28)] transition-all hover:bg-[#823626] active:scale-[0.98]"
-            >
-              <span>Ir para o Checkout</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            {meetsMinimumOrder ? (
+              <Link
+                href="/checkout"
+                onClick={closeDrawer}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.28)] transition-all hover:bg-[#823626] active:scale-[0.98]"
+              >
+                <span>Ir para o Checkout</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <div className="mt-4 space-y-2.5">
+                <p className="rounded-xl border border-[#C98A3A]/35 bg-[#C98A3A]/12 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[#7A4E14]">
+                  Faltam <strong>{missingUnitsForMinimum}</strong>{" "}
+                  {missingUnitsForMinimum === 1 ? "unidade" : "unidades"} para
+                  completar o pedido mínimo de {MIN_ORDER_TOTAL_UNITS}{" "}
+                  empanadas.
+                </p>
+                <Link
+                  href="/#cardapio"
+                  onClick={closeDrawer}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1F1916] px-6 py-3.5 text-sm font-semibold text-[#FAF6F0] transition-colors hover:bg-[#332A25]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Adicionar mais sabores</span>
+                </Link>
+              </div>
+            )}
 
             <button
               type="button"

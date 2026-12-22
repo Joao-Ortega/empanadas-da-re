@@ -10,9 +10,12 @@ import {
   Plus,
   ShoppingBag,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import {
   MENU_ITEMS,
+  MIN_ORDER_TOTAL_UNITS,
+  MIN_QUANTITY_PER_FLAVOR,
   buildWhatsAppUrl,
   formatBRL,
   type EmpanadaItem,
@@ -89,22 +92,35 @@ function MenuCard({ item }: { item: EmpanadaItem }) {
         {quantity === 0 ? (
           <button
             type="button"
-            onClick={() => addItem(item.id, 1)}
-            aria-label={`Adicionar ${item.name} ao carrinho`}
+            onClick={() => addItem(item.id, MIN_QUANTITY_PER_FLAVOR)}
+            aria-label={`Adicionar ${MIN_QUANTITY_PER_FLAVOR} unidades de ${item.name} ao carrinho`}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#9E4735] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#823626] active:scale-[0.97] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Adicionar</span>
+            <span>Adicionar ({MIN_QUANTITY_PER_FLAVOR} un.)</span>
           </button>
         ) : (
           <div className="inline-flex items-center gap-1 rounded-full border border-[#9E4735]/30 bg-[#FAF6F0] p-1">
             <button
               type="button"
               onClick={() => updateQuantity(item.id, quantity - 1)}
-              aria-label={`Remover uma unidade de ${item.name}`}
+              title={
+                quantity <= MIN_QUANTITY_PER_FLAVOR
+                  ? "Remover sabor"
+                  : "Diminuir quantidade"
+              }
+              aria-label={
+                quantity <= MIN_QUANTITY_PER_FLAVOR
+                  ? `Remover ${item.name} do carrinho`
+                  : `Remover uma unidade de ${item.name}`
+              }
               className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#1F1916] shadow-xs transition-colors hover:bg-[#F3ECE1] cursor-pointer"
             >
-              <Minus className="h-3.5 w-3.5" />
+              {quantity <= MIN_QUANTITY_PER_FLAVOR ? (
+                <Trash2 className="h-3.5 w-3.5 text-[#9E4735]" />
+              ) : (
+                <Minus className="h-3.5 w-3.5" />
+              )}
             </button>
             <span
               className="min-w-7 text-center text-sm font-bold tabular-nums text-[#9E4735]"
@@ -129,7 +145,13 @@ function MenuCard({ item }: { item: EmpanadaItem }) {
 
 export function MenuShowcase() {
   const [filter, setFilter] = useState<FilterOption>("todos");
-  const { itemCount, subtotal, openDrawer } = useCart();
+  const {
+    itemCount,
+    subtotal,
+    meetsMinimumOrder,
+    missingUnitsForMinimum,
+    openDrawer,
+  } = useCart();
 
   const salgadas = MENU_ITEMS.filter((item) => item.category === "salgada");
   const doces = MENU_ITEMS.filter((item) => item.category === "doce");
@@ -152,6 +174,36 @@ export function MenuShowcase() {
             WhatsApp. Todas são entregues congeladas e embaladas
             individualmente.
           </p>
+          <div className="mx-auto mt-6 flex max-w-2xl items-start gap-3.5 rounded-2xl border border-[#C98A3A]/35 bg-[#F3ECE1]/85 px-5 py-4 text-left shadow-[0_4px_16px_rgba(31,25,22,0.03)] sm:px-6">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C98A3A]/18 text-[#9E6B21]">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-display text-base font-bold text-[#1F1916]">
+                Primeira vez por aqui? Trabalhamos sob encomenda!
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-[#5E534A]">
+                Não trabalhamos com pronta entrega — cada empanada é feita à mão
+                especialmente para o seu pedido, e{" "}
+                <strong className="font-semibold text-[#1F1916]">
+                  combinamos o dia e horário da entrega após a confirmação
+                </strong>
+                . O pedido mínimo é de{" "}
+                <strong className="font-semibold text-[#1F1916]">
+                  {MIN_ORDER_TOTAL_UNITS} unidades no total
+                </strong>{" "}
+                (com mínimo de{" "}
+                <strong className="font-semibold text-[#1F1916]">
+                  {MIN_QUANTITY_PER_FLAVOR} por sabor
+                </strong>
+                ), e todas vão{" "}
+                <strong className="font-semibold text-[#1F1916]">
+                  congeladas e embaladas individualmente
+                </strong>{" "}
+                para você assar só o que quiser na hora!
+              </p>
+            </div>
+          </div>
         </div>
 
         <div
@@ -206,6 +258,14 @@ export function MenuShowcase() {
                   </strong>{" "}
                   (sem frete)
                 </p>
+                {!meetsMinimumOrder && (
+                  <p className="mt-1 text-xs font-semibold text-[#8C5B19]">
+                    Faltam {missingUnitsForMinimum}{" "}
+                    {missingUnitsForMinimum === 1 ? "unidade" : "unidades"} para
+                    completar o pedido mínimo de {MIN_ORDER_TOTAL_UNITS}{" "}
+                    empanadas — adicione mais deste sabor ou escolha outro!
+                  </p>
+                )}
               </div>
             </div>
 
@@ -217,13 +277,22 @@ export function MenuShowcase() {
               >
                 <span>Ver carrinho</span>
               </button>
-              <Link
-                href="/checkout"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#9E4735] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#823626] sm:text-sm"
-              >
-                <span>Ir para o checkout</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              {meetsMinimumOrder ? (
+                <Link
+                  href="/checkout"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#9E4735] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#823626] sm:text-sm"
+                >
+                  <span>Ir para o checkout</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full bg-[#E8DFD3] px-5 py-2 text-xs font-semibold text-[#7A6F66] sm:text-sm"
+                >
+                  <span>Faltam {missingUnitsForMinimum} un.</span>
+                </span>
+              )}
             </div>
           </div>
         )}
