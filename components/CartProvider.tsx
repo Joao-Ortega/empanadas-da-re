@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  MENU_ITEMS,
   MIN_ORDER_TOTAL_UNITS,
   MIN_QUANTITY_PER_FLAVOR,
   calculateCartTotals,
@@ -195,6 +196,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addItem = useCallback((itemId: number, delta = 1) => {
+    const menuItem = MENU_ITEMS.find((candidate) => candidate.id === itemId);
+    if (!menuItem || menuItem.comingSoon) return;
     const step = Math.floor(delta);
     if (step <= 0) return;
     const current = getClientSnapshot();
@@ -216,18 +219,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateQuantity = useCallback((itemId: number, quantity: number) => {
+    const menuItem = MENU_ITEMS.find((candidate) => candidate.id === itemId);
     const current = getClientSnapshot();
     const normalized = Math.floor(quantity);
-    const entries =
-      normalized < MIN_QUANTITY_PER_FLAVOR
-        ? current.entries.filter((entry) => entry.itemId !== itemId)
-        : current.entries.some((entry) => entry.itemId === itemId)
-          ? current.entries.map((entry) =>
-              entry.itemId === itemId
-                ? { ...entry, quantity: normalized }
-                : entry
-            )
-          : [...current.entries, { itemId, quantity: normalized }];
+    if (!menuItem || menuItem.comingSoon || normalized < MIN_QUANTITY_PER_FLAVOR) {
+      const entries = current.entries.filter((entry) => entry.itemId !== itemId);
+      writePersistedState({ ...current, entries });
+      return;
+    }
+    const entries = current.entries.some((entry) => entry.itemId === itemId)
+      ? current.entries.map((entry) =>
+          entry.itemId === itemId ? { ...entry, quantity: normalized } : entry
+        )
+      : [...current.entries, { itemId, quantity: normalized }];
     writePersistedState({ ...current, entries });
   }, []);
 

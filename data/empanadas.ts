@@ -26,6 +26,7 @@ export interface EmpanadaItem {
   badge: string;
   isVegetarian?: boolean;
   isWholeWheat?: boolean;
+  comingSoon?: boolean;
 }
 
 export interface DeliveryRegion {
@@ -110,7 +111,7 @@ export const CRAFT_STEPS = [
   {
     number: "01",
     title: "Massa Leve no Rolo",
-    desc: "Aberta artesanalmente na bancada, com farinha selecionada para ficar macia e dourar com perfeição — incluindo opção com massa integral.",
+    desc: "Aberta artesanalmente na bancada, com farinha selecionada para ficar macia e dourar com perfeição em cada fornada.",
     image: Logo7,
     alt: "Peneirando farinha sobre a massa artesanal esticada ao lado do rolo de madeira",
   },
@@ -177,6 +178,7 @@ export const MENU_ITEMS: EmpanadaItem[] = [
     price: 14,
     priceFormatted: "R$ 14,00",
     badge: "Suave & Suculenta",
+    comingSoon: true,
   },
   {
     id: 5,
@@ -198,6 +200,7 @@ export const MENU_ITEMS: EmpanadaItem[] = [
     badge: "Massa Integral · Veg",
     isVegetarian: true,
     isWholeWheat: true,
+    comingSoon: true,
   },
   {
     id: 7,
@@ -207,6 +210,7 @@ export const MENU_ITEMS: EmpanadaItem[] = [
     price: 7,
     priceFormatted: "R$ 7,00",
     badge: "Aromática",
+    comingSoon: true,
   },
   {
     id: 8,
@@ -241,7 +245,7 @@ export function calculateCartTotals(
   for (const entry of entries) {
     if (!Number.isFinite(entry.quantity) || entry.quantity <= 0) continue;
     const item = MENU_ITEMS.find((candidate) => candidate.id === entry.itemId);
-    if (!item) continue;
+    if (!item || item.comingSoon) continue;
 
     const quantity = Math.floor(entry.quantity);
     const lineTotal = item.price * quantity;
