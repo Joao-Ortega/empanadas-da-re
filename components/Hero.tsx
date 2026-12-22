@@ -1,10 +1,17 @@
 import Image from "next/image";
 import { ArrowRight, MapPin, Sparkles, Utensils } from "lucide-react";
-import { HERO_IMAGES, buildWhatsAppUrl } from "@/data/empanadas";
+import { HERO_IMAGES, MENU_ITEMS, buildWhatsAppUrl } from "@/data/empanadas";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function Hero() {
   const whatsappUrl = buildWhatsAppUrl();
+  const availableItems = MENU_ITEMS.filter((item) => !item.comingSoon);
+  const availableSalgadas = availableItems.filter(
+    (item) => item.category === "salgada"
+  ).length;
+  const availableDoces = availableItems.filter(
+    (item) => item.category === "doce"
+  ).length;
 
   return (
     <section
@@ -75,8 +82,14 @@ export function Hero() {
             <div className="flex items-start gap-2.5">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#C98A3A]" />
               <div>
-                <p className="text-sm font-semibold text-[#1F1916]">8 sabores</p>
-                <p className="text-xs text-[#5E534A]">6 salgadas e 2 doces</p>
+                <p className="text-sm font-semibold text-[#1F1916]">
+                  {availableItems.length} sabores
+                </p>
+                <p className="text-xs text-[#5E534A]">
+                  {availableSalgadas}{" "}
+                  {availableSalgadas === 1 ? "salgada" : "salgadas"} e{" "}
+                  {availableDoces} {availableDoces === 1 ? "doce" : "doces"}
+                </p>
               </div>
             </div>
             <div className="flex items-start gap-2.5">

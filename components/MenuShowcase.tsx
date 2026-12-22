@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  Clock,
   Leaf,
   Minus,
   Plus,
@@ -25,8 +26,10 @@ import { WhatsAppIcon } from "./WhatsAppIcon";
 
 type FilterOption = "todos" | "salgada" | "doce";
 
+const AVAILABLE_COUNT = MENU_ITEMS.filter((item) => !item.comingSoon).length;
+
 const FILTER_TABS: { id: FilterOption; label: string; meta: string }[] = [
-  { id: "todos", label: "Todos os sabores", meta: "8" },
+  { id: "todos", label: "Todos os sabores", meta: `${AVAILABLE_COUNT} ativos` },
   { id: "salgada", label: "Salgadas", meta: "R$ 14" },
   { id: "doce", label: "Doces", meta: "R$ 7" },
 ];
@@ -36,6 +39,41 @@ function MenuCard({ item }: { item: EmpanadaItem }) {
   const quantity = getItemQuantity(item.id);
   const orderMessage = `Olá Rê! Vim pelo site e gostaria de encomendar empanadas do sabor ${item.name}.`;
   const href = buildWhatsAppUrl(orderMessage);
+
+  if (item.comingSoon) {
+    return (
+      <article className="flex h-full flex-col justify-between rounded-2xl border border-dashed border-[#D8CEC2] bg-[#FAF6F0]/75 p-6 opacity-65">
+        <div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#E8DFD3] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#5E534A]">
+              <Clock className="h-3 w-3" />
+              Em breve
+            </span>
+
+            <span className="shrink-0 font-display text-lg font-bold tabular-nums text-[#8A7D72]">
+              {item.priceFormatted}
+              <span className="font-sans text-xs font-medium text-[#9E9184]">
+                /un.
+              </span>
+            </span>
+          </div>
+
+          <h4 className="mt-3 font-display text-xl font-bold text-[#5E534A]">
+            {item.name}
+          </h4>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#7A6F66]">
+            {item.desc}
+          </p>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between border-t border-[#E8DFD3]/70 pt-4">
+          <span className="text-xs font-medium text-[#8A7D72]">
+            Disponível em breve
+          </span>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
@@ -153,8 +191,12 @@ export function MenuShowcase() {
     openDrawer,
   } = useCart();
 
-  const salgadas = MENU_ITEMS.filter((item) => item.category === "salgada");
-  const doces = MENU_ITEMS.filter((item) => item.category === "doce");
+  const salgadas = MENU_ITEMS.filter((item) => item.category === "salgada").sort(
+    (a, b) => Number(Boolean(a.comingSoon)) - Number(Boolean(b.comingSoon))
+  );
+  const doces = MENU_ITEMS.filter((item) => item.category === "doce").sort(
+    (a, b) => Number(Boolean(a.comingSoon)) - Number(Boolean(b.comingSoon))
+  );
 
   const showSalgadas = filter === "todos" || filter === "salgada";
   const showDoces = filter === "todos" || filter === "doce";

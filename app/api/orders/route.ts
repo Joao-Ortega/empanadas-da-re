@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  MENU_ITEMS,
   MIN_ORDER_TOTAL_UNITS,
   MIN_QUANTITY_PER_FLAVOR,
   calculateCartTotals,
@@ -102,6 +103,17 @@ export async function POST(request: Request) {
   }
 
   const { items, customer } = parsed.data;
+  const hasUnavailableItem = items.some((entry) => {
+    const found = MENU_ITEMS.find((candidate) => candidate.id === entry.itemId);
+    return !found || found.comingSoon;
+  });
+  if (hasUnavailableItem) {
+    return NextResponse.json(
+      { error: "Um ou mais sabores escolhidos ainda não estão disponíveis." },
+      { status: 400 }
+    );
+  }
+
   const totals = calculateCartTotals(items, customer.regionId);
 
   if (totals.items.length === 0 || totals.subtotal <= 0) {
