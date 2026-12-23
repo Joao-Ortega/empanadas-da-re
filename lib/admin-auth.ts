@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { timingSafeEqualStr } from "./crypto";
 
 const SESSION_COOKIE_NAME = "edr_admin_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12; // 12 horas
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 dias
 
 function getAdminPassword(): string {
   return process.env.ADMIN_PASSWORD?.trim() ?? "";
@@ -45,6 +45,7 @@ export async function setAdminSessionCookie(): Promise<void> {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
+    expires: new Date(expiresAtMs),
   });
 }
 

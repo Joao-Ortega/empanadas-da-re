@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { isAdminAuthenticated, setAdminSessionCookie } from "@/lib/admin-auth";
 import { getOrdersCollection } from "@/lib/mongodb";
 import { ORDER_STATUS_LIST, type OrderStatus } from "@/lib/order-types";
 
@@ -16,6 +16,7 @@ export async function PATCH(
   if (!authenticated) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
+  await setAdminSessionCookie();
 
   const { code } = await context.params;
   let body: unknown;
