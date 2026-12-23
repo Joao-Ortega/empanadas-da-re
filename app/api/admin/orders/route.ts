@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { isAdminAuthenticated, setAdminSessionCookie } from "@/lib/admin-auth";
 import { decryptText } from "@/lib/crypto";
 import { getOrdersCollection } from "@/lib/mongodb";
 import {
@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
   if (!authenticated) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
+  await setAdminSessionCookie();
 
   const statusParam = request.nextUrl.searchParams.get("status")?.trim() ?? "";
   const validStatus = ORDER_STATUS_LIST.includes(statusParam as OrderStatus)

@@ -248,6 +248,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
                 <input
                   id="admin-password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
