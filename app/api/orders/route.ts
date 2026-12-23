@@ -12,7 +12,7 @@ import {
   generateOrderCode,
 } from "@/lib/crypto";
 import { getOrdersCollection } from "@/lib/mongodb";
-import { notifyNewPixOrder } from "@/lib/notify";
+import { getSiteOriginFromRequest, notifyNewPixOrder } from "@/lib/notify";
 import { buildPixPayload } from "@/lib/pix";
 
 const createOrderSchema = z.object({
@@ -231,6 +231,7 @@ export async function POST(request: Request) {
       items: lineItems,
       total: totals.total,
       bankLabel: pixBankLabel,
+      siteOrigin: getSiteOriginFromRequest(request),
     });
 
     return NextResponse.json({ code, accessToken }, { status: 201 });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { decryptText, timingSafeEqualStr } from "@/lib/crypto";
 import { getOrdersCollection } from "@/lib/mongodb";
-import { notifyPixDeclared } from "@/lib/notify";
+import { getSiteOriginFromRequest, notifyPixDeclared } from "@/lib/notify";
 
 const notifySchema = z.object({
   token: z.string().min(1),
@@ -68,6 +68,7 @@ export async function POST(
       items: doc.items,
       total: doc.total,
       bankLabel: process.env.PIX_BANK_LABEL?.trim() || null,
+      siteOrigin: getSiteOriginFromRequest(request),
     });
 
     return NextResponse.json({ ok: true, status: "pix_notified" });
