@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { ArrowRight, Check, MapPin, Truck } from "lucide-react";
-import { DELIVERY_REGIONS, buildWhatsAppUrl, formatBRL } from "@/data/empanadas";
+import { DELIVERY_REGIONS, formatBRL } from "@/data/empanadas";
 import { useCart } from "./CartProvider";
-import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function DeliverySection() {
   const {
@@ -19,12 +18,6 @@ export function DeliverySection() {
   const selectedRegion =
     DELIVERY_REGIONS.find((region) => region.id === selectedRegionId) ??
     DELIVERY_REGIONS[0];
-
-  const orderMessage = selectedRegion.isCustom
-    ? "Olá Rê! Vim pelo site e gostaria de pedir empanadas congeladas. Poderia confirmar a entrega para a minha região?"
-    : `Olá Rê! Vim pelo site e gostaria de pedir empanadas congeladas com entrega em ${selectedRegion.name}.`;
-
-  const whatsappUrl = buildWhatsAppUrl(orderMessage);
 
   return (
     <section id="entrega" className="bg-[#FAF6F0] py-20 sm:py-24">
@@ -126,8 +119,8 @@ export function DeliverySection() {
               </p>
             </div>
 
-            {itemCount > 0 &&
-              (meetsMinimumOrder ? (
+            {itemCount > 0 ? (
+              meetsMinimumOrder ? (
                 <Link
                   href="/checkout"
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.26)] transition-all hover:bg-[#823626] active:scale-[0.98]"
@@ -145,22 +138,19 @@ export function DeliverySection() {
                     cardápio
                   </span>
                 </Link>
-              ))}
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${
-                itemCount > 0 ? "mt-3" : "mt-6"
-              } inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1F8A4C] px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(31,138,76,0.28)] transition-all hover:bg-[#18713D] hover:shadow-[0_10px_26px_rgba(31,138,76,0.34)] active:scale-[0.98] sm:text-base`}
-            >
-              <WhatsAppIcon className="h-5 w-5" />
-              <span>Encomendar pelo WhatsApp</span>
-            </a>
+              )
+            ) : (
+              <Link
+                href="/#cardapio"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9E4735] px-6 py-4 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(158,71,53,0.26)] transition-all hover:bg-[#823626] active:scale-[0.98] sm:text-base"
+              >
+                <span>Montar pedido no cardápio</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
 
             <p className="mt-3 text-center text-xs text-[#5E534A]">
-              Atendimento direto com a Rê · Entregamos congeladas
+              Produção sob encomenda · Entregamos congeladas
             </p>
           </aside>
         </div>

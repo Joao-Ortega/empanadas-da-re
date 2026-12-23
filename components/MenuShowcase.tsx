@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   Clock,
   Leaf,
   Minus,
@@ -30,15 +29,13 @@ const AVAILABLE_COUNT = MENU_ITEMS.filter((item) => !item.comingSoon).length;
 
 const FILTER_TABS: { id: FilterOption; label: string; meta: string }[] = [
   { id: "todos", label: "Todos os sabores", meta: `${AVAILABLE_COUNT} ativos` },
-  { id: "salgada", label: "Salgadas", meta: "R$ 14" },
+  { id: "salgada", label: "Salgadas", meta: "R$ 15" },
   { id: "doce", label: "Doces", meta: "R$ 7" },
 ];
 
 function MenuCard({ item }: { item: EmpanadaItem }) {
   const { getItemQuantity, addItem, updateQuantity } = useCart();
   const quantity = getItemQuantity(item.id);
-  const orderMessage = `Olá Rê! Vim pelo site e gostaria de encomendar empanadas do sabor ${item.name}.`;
-  const href = buildWhatsAppUrl(orderMessage);
 
   if (item.comingSoon) {
     return (
@@ -117,15 +114,18 @@ function MenuCard({ item }: { item: EmpanadaItem }) {
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F3ECE1] pt-4">
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F8A4C] transition-colors hover:text-[#18713D]"
-        >
-          <span>Pedir no WhatsApp</span>
-          <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </a>
+        {quantity > 0 ? (
+          <span className="text-xs font-semibold tabular-nums text-[#5E534A]">
+            Subtotal:{" "}
+            <strong className="text-[#1F1916]">
+              {formatBRL(quantity * item.price)}
+            </strong>
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-[#8A7D72]">
+            Congelada · mín. {MIN_QUANTITY_PER_FLAVOR} un.
+          </span>
+        )}
 
         {quantity === 0 ? (
           <button
@@ -212,9 +212,8 @@ export function MenuShowcase() {
             Nosso Cardápio
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[#5E534A]">
-            Adicione seus sabores favoritos ao carrinho ou peça direto pelo
-            WhatsApp. Todas são entregues congeladas e embaladas
-            individualmente.
+            Adicione seus sabores favoritos ao carrinho para montar seu pedido.
+            Todas são entregues congeladas e embaladas individualmente.
           </p>
           <div className="mx-auto mt-6 flex max-w-2xl items-start gap-3.5 rounded-2xl border border-[#C98A3A]/35 bg-[#F3ECE1]/85 px-5 py-4 text-left shadow-[0_4px_16px_rgba(31,25,22,0.03)] sm:px-6">
             <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C98A3A]/18 text-[#9E6B21]">
@@ -352,7 +351,7 @@ export function MenuShowcase() {
                   </p>
                 </div>
                 <p className="inline-flex items-baseline gap-1 font-display text-xl font-bold tabular-nums text-[#9E4735]">
-                  <span>R$ 14,00</span>
+                  <span>R$ 15,00</span>
                   <span className="font-sans text-xs font-medium text-[#5E534A]">
                     a unidade
                   </span>
@@ -411,13 +410,24 @@ export function MenuShowcase() {
           </div>
 
           {itemCount > 0 ? (
-            <Link
-              href="/checkout"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#823626] hover:shadow-md active:scale-[0.98]"
-            >
-              <span>Finalizar pedido ({itemCount})</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            meetsMinimumOrder ? (
+              <Link
+                href="/checkout"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#9E4735] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#823626] hover:shadow-md active:scale-[0.98]"
+              >
+                <span>Finalizar pedido ({itemCount})</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={openDrawer}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#1F1916] px-6 py-3.5 text-sm font-semibold text-[#FAF6F0] shadow-sm transition-all hover:bg-[#332A25] cursor-pointer"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                <span>Ver carrinho (faltam {missingUnitsForMinimum} un.)</span>
+              </button>
+            )
           ) : (
             <a
               href={buildWhatsAppUrl()}
